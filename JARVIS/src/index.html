@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>J.A.R.V.I.S.</title>
+  <link rel="stylesheet" href="styles/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="app">
+    <!-- Window Controls -->
+    <div class="window-controls">
+      <button class="window-btn minimize" onclick="window.jarvis.minimize()">
+        <svg width="12" height="12" viewBox="0 0 12 12"><rect y="5" width="12" height="2" fill="currentColor"/></svg>
+      </button>
+      <button class="window-btn maximize" onclick="window.jarvis.maximize()">
+        <svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+      <button class="window-btn close" onclick="window.jarvis.close()">
+        <svg width="12" height="12" viewBox="0 0 12 12"><line x1="1" y1="1" x2="11" y2="11" stroke="currentColor" stroke-width="2"/><line x1="11" y1="1" x2="1" y2="11" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+    </div>
+
+    <!-- Top Navigation -->
+    <header class="top-nav">
+      <div class="top-left">
+        <div class="logo-section">
+          <div class="logo-icon">
+            <svg viewBox="0 0 40 40" width="40" height="40">
+              <circle cx="20" cy="20" r="18" fill="none" stroke="#00d4ff" stroke-width="1.5" class="logo-ring"/>
+              <circle cx="20" cy="20" r="8" fill="none" stroke="#00d4ff" stroke-width="1" class="logo-core"/>
+              <line x1="20" y1="2" x2="20" y2="12" stroke="#00d4ff" stroke-width="1.5" class="logo-line"/>
+              <line x1="20" y1="28" x2="20" y2="38" stroke="#00d4ff" stroke-width="1.5" class="logo-line"/>
+              <line x1="2" y1="20" x2="12" y2="20" stroke="#00d4ff" stroke-width="1.5" class="logo-line"/>
+              <line x1="28" y1="20" x2="38" y2="20" stroke="#00d4ff" stroke-width="1.5" class="logo-line"/>
+              <circle cx="20" cy="20" r="2" fill="#00d4ff" class="logo-dot"/>
+            </svg>
+          </div>
+          <div class="logo-text">
+            <h1>J.A.R.V.I.S.</h1>
+            <span class="subtitle">Joint Autonomous Reasoning & Virtual Intelligence System</span>
+            <span class="version">v1.0.0</span>
+          </div>
+        </div>
+        <div class="status-indicators">
+          <div class="status-item">
+            <span class="status-dot online"></span>
+            <span class="status-label">AI Core</span>
+            <span class="status-value">Operational</span>
+          </div>
+          <div class="status-item">
+            <span class="status-dot synced"></span>
+            <span class="status-label">Neural Sync</span>
+            <span class="status-value">98.7%</span>
+          </div>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="clock-section">
+          <div class="digital-clock" id="digitalClock">00:00:00</div>
+          <div class="current-date" id="currentDate">-- --- ----</div>
+        </div>
+        <div class="system-status">
+          <div class="status-pill">
+            <span class="pill-dot internet"></span>
+            <span>Connected</span>
+          </div>
+          <div class="status-pill uptime">
+            <span class="pill-icon">&#9650;</span>
+            <span id="uptimeDisplay">0h 0m</span>
+          </div>
+          <div class="profile-avatar">
+            <svg viewBox="0 0 32 32" width="32" height="32">
+              <circle cx="16" cy="10" r="5" fill="#00d4ff" opacity="0.6"/>
+              <path d="M6 28 Q6 18 16 18 Q26 18 26 28" fill="#00d4ff" opacity="0.4"/>
+              <circle cx="16" cy="16" r="15" fill="none" stroke="#00d4ff" stroke-width="1" opacity="0.3"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="main-layout">
+      <!-- Left Panel -->
+      <aside class="left-panel">
+        <div class="panel-section chat-section">
+          <div class="section-header">
+            <svg class="section-icon" viewBox="0 0 24 24" width="16" height="16">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span>AI Chat</span>
+            <button class="section-btn" id="newChatBtn" title="New Conversation">
+              <svg viewBox="0 0 24 24" width="14" height="14"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2"/></svg>
+            </button>
+          </div>
+          <div class="chat-list" id="chatList">
+            <div class="chat-item active">
+              <span class="chat-name">Current Session</span>
+              <span class="chat-time">Now</span>
+            </div>
+            <div class="chat-item">
+              <span class="chat-name">System Analysis</span>
+              <span class="chat-time">2h ago</span>
+            </div>
+            <div class="chat-item">
+              <span class="chat-name">Automation Setup</span>
+              <span class="chat-time">Yesterday</span>
+            </div>
+          </div>
+          <div class="search-bar">
+            <svg viewBox="0 0 24 24" width="14" height="14"><circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="2"/></svg>
+            <input type="text" placeholder="Search conversations..." id="chatSearch">
+          </div>
+        </div>
+
+        <div class="panel-section voice-section">
+          <div class="section-header">
+            <svg class="section-icon" viewBox="0 0 24 24" width="16" height="16">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" fill="none" stroke="currentColor" stroke-width="2"/>
+              <line x1="12" y1="19" x2="12" y2="23" stroke="currentColor" stroke-width="2"/>
+              <line x1="8" y1="23" x2="16" y2="23" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span>Voice Assistant</span>
+          </div>
+          <div class="voice-controls">
+            <button class="mic-button" id="micBtn">
+              <svg viewBox="0 0 24 24" width="32" height="32">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" fill="none" stroke="currentColor" stroke-width="2"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" fill="none" stroke="currentColor" stroke-width="2"/>
+                <line x1="12" y1="19" x2="12" y2="23" stroke="currentColor" stroke-width="2"/>
+              </svg>
+            </button>
+            <div class="voice-waveform" id="waveform">
+              <canvas id="waveformCanvas" width="180" height="40"></canvas>
+            </div>
+            <span class="voice-status" id="voiceStatus">Voice inactive</span>
+          </div>
+          <div class="voice-history" id="voiceHistory"></div>
+        </div>
+
+        <div class="panel-section activity-section">
+          <div class="section-header">
+            <svg class="section-icon" viewBox="0 0 24 24" width="16" height="16">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" fill="none" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span>Activity Overview</span>
+          </div>
+          <div class="activity-list" id="activityList">
+            <div class="activity-item">
+              <span class="activity-icon analyzing"></span>
+              <span class="activity-text">System analysis completed</span>
+              <span class="activity-time">1m ago</span>
+            </div>
+            <div class="activity-item">
+              <span class="activity-icon file"></span>
+              <span class="activity-text">File indexing finished</span>
+              <span class="activity-time">5m ago</span>
+            </div>
+            <div class="activity-item">
+              <span class="activity-icon automation"></span>
+              <span class="activity-text">Workflow deployed</span>
+              <span class="activity-time">12m ago</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section media-section">
+          <div class="section-header">
+            <svg class="section-icon" viewBox="0 0 24 24" width="16" height="16">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+              <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
+              <line x1="12" y1="2" x2="12" y2="6" stroke="currentColor" stroke-width="2"/>
+              <line x1="12" y1="18" x2="12" y2="22" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span>Media Controls</span>
+          </div>
+          <div class="media-controls">
+            <div class="media-info">
+              <span class="media-title">No media playing</span>
+            </div>
+            <div class="media-buttons">
+              <button class="media-btn" title="Previous">
+                <svg viewBox="0 0 24 24" width="16" height="16"><polygon points="19 20 9 12 19 4" fill="currentColor"/><line x1="5" y1="4" x2="5" y2="20" stroke="currentColor" stroke-width="2"/></svg>
+              </button>
+              <button class="media-btn play-btn" title="Play/Pause">
+                <svg viewBox="0 0 24 24" width="20" height="20"><polygon points="8 5 19 12 8 19" fill="currentColor"/></svg>
+              </button>
+              <button class="media-btn" title="Next">
+                <svg viewBox="0 0 24 24" width="16" height="16"><polygon points="5 4 15 12 5 20" fill="currentColor"/><line x1="19" y1="4" x2="19" y2="20" stroke="currentColor" stroke-width="2"/></svg>
+              </button>
+            </div>
+            <div class="volume-control">
+              <svg viewBox="0 0 24 24" width="14" height="14"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              <input type="range" min="0" max="100" value="80" class="volume-slider">
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Workspace -->
+      <section class="center-workspace">
+        <div class="workspace-header" id="workspaceHeader">
+          <div class="workspace-tabs">
+            <button class="tab active" data-view="chat">Conversation</button>
+            <button class="tab" data-view="tasks">Tasks</button>
+            <button class="tab" data-view="research">Research</button>
+            <button class="tab" data-view="automation">Automation</button>
+            <button class="tab" data-view="system">System Analysis</button>
+          </div>
+        </div>
+
+        <div class="workspace-content" id="workspaceContent">
+          <!-- AI Core Sphere Container -->
+          <div class="ai-sphere-container" id="aiSphereContainer">
+            <canvas id="aiSphereCanvas"></canvas>
+            <div class="sphere-overlay">
+              <div class="sphere-status">NEURAL CORE ACTIVE</div>
+              <div class="sphere-substatus">Processing quantum algorithms...</div>
+              <div class="sphere-metrics">
+                <div class="metric">
+                  <span class="metric-label">Processing</span>
+                  <span class="metric-value" id="processingPower">94.2%</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Memory</span>
+                  <span class="metric-value" id="memoryLoad">67.8%</span>
+                </div>
+                <div class="metric">
+                  <span class="metric-label">Throughput</span>
+                  <span class="metric-value" id="throughput">1.2 TB/s</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chat View -->
+          <div class="workspace-view chat-view active" id="chatView">
+            <div class="chat-messages" id="chatMessages">
+              <div class="message ai-message">
+                <div class="message-avatar">
+                  <svg viewBox="0 0 32 32" width="28" height="28">
+                    <circle cx="16" cy="16" r="14" fill="none" stroke="#00d4ff" stroke-width="1.5" opacity="0.5"/>
+                    <circle cx="16" cy="16" r="5" fill="#00d4ff" opacity="0.3"/>
+                    <line x1="16" y1="2" x2="16" y2="8" stroke="#00d4ff" stroke-width="1"/>
+                    <line x1="16" y1="24" x2="16" y2="30" stroke="#00d4ff" stroke-width="1"/>
+                    <line x1="2" y1="16" x2="8" y2="16" stroke="#00d4ff" stroke-width="1"/>
+                    <line x1="24" y1="16" x2="30" y2="16" stroke="#00d4ff" stroke-width="1"/>
+                  </svg>
+                </div>
+                <div class="message-content">
+                  <div class="message-sender">J.A.R.V.I.S.</div>
+                  <div class="message-text">Good evening, sir. All systems are operational. How may I assist you today?</div>
+                  <div class="message-time">Just now</div>
+                </div>
+              </div>
+            </div>
+            <div class="chat-input-area">
+              <div class="chat-input-wrapper">
+                <input type="text" class="chat-input" id="chatInput" placeholder="Type a command or message..." autofocus>
+                <button class="send-btn" id="sendBtn">
+                  <svg viewBox="0 0 24 24" width="20" height="20">
+                    <line x1="22" y1="2" x2="11" y2="13" stroke="currentColor" stroke-width="2"/>
+                    <polygon points="22 2 15 22 11 13 2 9" fill="currentColor"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="quick-commands">
+                <button class="quick-cmd" data-cmd="Open browser">Open Browser</button>
+                <button class="quick-cmd" data-cmd="System status">System Status</button>
+                <button class="quick-cmd" data-cmd="Search files">Search Files</button>
+                <button class="quick-cmd" data-cmd="Run script">Run Script</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Task View -->
+          <div class="workspace-view tasks-view" id="tasksView">
+            <div class="task-list">
+              <div class="task-header">Active Operations</div>
+              <div class="task-item running">
+                <div class="task-progress"><div class="progress-bar" style="width: 78%"></div></div>
+                <span class="task-name">System analysis</span>
+                <span class="task-status">78%</span>
+              </div>
+              <div class="task-item queued">
+                <div class="task-progress"><div class="progress-bar" style="width: 0%"></div></div>
+                <span class="task-name">File backup</span>
+                <span class="task-status">Queued</span>
+              </div>
+              <div class="task-item completed">
+                <div class="task-progress"><div class="progress-bar" style="width: 100%"></div></div>
+                <span class="task-name">Network scan</span>
+                <span class="task-status">Done</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Research View -->
+          <div class="workspace-view research-view" id="researchView">
+            <div class="research-content">
+              <div class="research-header">Information Synthesis</div>
+              <div class="research-card">
+                <div class="research-title">System Architecture Analysis</div>
+                <div class="research-preview">Retrieving hardware specifications and configuration data...</div>
+              </div>
+              <div class="research-card">
+                <div class="research-title">Network Topology</div>
+                <div class="research-preview">Mapping connected devices and services...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Automation View -->
+          <div class="workspace-view automation-view" id="automationView">
+            <div class="automation-content">
+              <div class="automation-header">Workflow Automation</div>
+              <div class="automation-flow">
+                <div class="flow-step active">Initialize</div>
+                <div class="flow-arrow">&#8594;</div>
+                <div class="flow-step">Process</div>
+                <div class="flow-arrow">&#8594;</div>
+                <div class="flow-step">Execute</div>
+                <div class="flow-arrow">&#8594;</div>
+                <div class="flow-step">Complete</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- System View -->
+          <div class="workspace-view system-view" id="systemView">
+            <div class="system-grid">
+              <div class="sys-card cpu-card">
+                <div class="sys-card-header">CPU</div>
+                <div class="sys-card-value" id="cpuValue">0%</div>
+                <div class="sys-bar"><div class="sys-bar-fill" id="cpuBar" style="width:0%"></div></div>
+              </div>
+              <div class="sys-card gpu-card">
+                <div class="sys-card-header">GPU</div>
+                <div class="sys-card-value" id="gpuValue">0%</div>
+                <div class="sys-bar"><div class="sys-bar-fill" id="gpuBar" style="width:0%"></div></div>
+              </div>
+              <div class="sys-card ram-card">
+                <div class="sys-card-header">RAM</div>
+                <div class="sys-card-value" id="ramValue">0%</div>
+                <div class="sys-bar"><div class="sys-bar-fill" id="ramBar" style="width:0%"></div></div>
+              </div>
+              <div class="sys-card storage-card">
+                <div class="sys-card-header">Storage</div>
+                <div class="sys-card-value" id="storageValue">0%</div>
+                <div class="sys-bar"><div class="sys-bar-fill" id="storageBar" style="width:0%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel -->
+      <aside class="right-panel">
+        <div class="panel-section system-report">
+          <div class="section-header">
+            <svg class="section-icon" viewBox="0 0 24 24" width="16" height="16">
+              <rect x="2" y="2" width="20" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+              <rect x="2" y="14" width="20" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span>System Report</span>
+          </div>
+          <div class="sys-metrics">
+            <div class="metric-row">
+              <span class="metric-name">CPU</span>
+              <div class="metric-bar"><div class="metric-fill cpu-fill" id="cpuFill" style="width:0%"></div></div>
+              <span class="metric-percent" id="cpuPercent">0%</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-name">GPU</span>
+              <div class="metric-bar"><div class="metric-fill gpu-fill" id="gpuFill" style="width:0%"></div></div>
+              <span class="metric-percent" id="gpuPercent">0%</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-name">RAM</span>
+              <div class="metric-bar"><div class="metric-fill ram-fill" id="ramFill" style="width:0%"></div></div>
+              <span class="metric-percent" id="ramPercent">0%</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-name">STORAGE</span>
+              <div class="metric-bar"><div class="metric-fill storage-fill" id="storageFill" style="width:0%"></div></div>
+              <span class="metric-percent" id="storagePercent">0%</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-name">NET</span>
+              <div class="metric-bar"><div class="metric-fill net-fill" id="netFill" style="width:0%"></div></div>
+              <span class="metric-percent" id="netPercent">0 Mbps</span>
+            </div>
+          </div>
+          <div class="process-list" id="processList">
+            <div class="process-header">Top Processes</div>
+          </div>
+        </div>
+
+        <div class="panel-section applications-section">
+          <div class="section-header">
+            <svg class="section-icon" viewBox="0 0 24 24" width="16" height="16">
+              <rect x="3" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/>
+              <rect x="14" y="3" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/>
+              <rect x="3" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/>
+              <rect x="14" y="14" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span>Applications</span>
+          </div>
+          <div class="app-grid" id="appGrid">
+            <div class="app-item" data-app="chrome"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10" fill="none" stroke="#00d4ff" stroke-width="1.5"/><circle cx="12" cy="12" r="4" fill="#00d4ff" opacity="0.4"/></svg><span>Chrome</span></div>
+            <div class="app-item" data-app="code"><svg viewBox="0 0 24 24" width="24" height="24"><polyline points="16 18 22 12 16 6" fill="none" stroke="#00d4ff" stroke-width="1.5"/><polyline points="8 6 2 12 8 18" fill="none" stroke="#00d4ff" stroke-width="1.5"/></svg><span>VS Code</span></div>
+            <div class="app-item" data-app="spotify"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10" fill="none" stroke="#00d4ff" stroke-width="1.5"/><path d="M8 12c3-1.5 5-1.5 8 0" fill="none" stroke="#00d4ff" stroke-width="1.5"/><path d="M7 9c4-2 6-2 10 0" fill="none" stroke="#00d4ff" stroke-width="1"/><path d="M9 15c2-1 3-1 5 0" fill="none" stroke="#00d4ff" stroke-width="1"/></svg><span>Spotify</span></div>
+            <div class="app-item" data-app="terminal"><svg viewBox="0 0 24 24" width="24" height="24"><polyline points="4 17 10 11 4 5" fill="none" stroke="#00d4ff" stroke-width="1.5"/><line x1="12" y1="19" x2="20" y2="19" stroke="#00d4ff" stroke-width="1.5"/></svg><span>Terminal</span></div>
+            <div class="app-item" data-app="explorer"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="none" stroke="#00d4ff" stroke-width="1.5"/></svg><span>Explorer</span></div>
+            <div class="app-item" data-app="settings"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="3" fill="none" stroke="#00d4ff" stroke-width="1.5"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="#00d4ff" stroke-width="1.5"/></svg><span>Settings</span></div>
+          </div>
+        </div>
+
+        <div class="panel-section files-section">
+          <div class="section-header">
+            <svg class="section-icon" viewBox="0 0 24 24" width="16" height="16">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="2"/>
+              <polyline points="14 2 14 8 20 8" fill="none" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span>Files & Macros</span>
+          </div>
+          <div class="file-list" id="fileList">
+            <div class="file-item">
+              <span class="file-icon">&#128193;</span>
+              <span class="file-name">Documents</span>
+            </div>
+            <div class="file-item">
+              <span class="file-icon">&#128193;</span>
+              <span class="file-name">Downloads</span>
+            </div>
+            <div class="file-item">
+              <span class="file-icon">&#9881;</span>
+              <span class="file-name">automation_workflow.py</span>
+            </div>
+            <div class="file-item">
+              <span class="file-icon">&#9881;</span>
+              <span class="file-name">system_backup.jarvis</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section memory-section">
+          <div class="section-header">
+            <svg class="section-icon" viewBox="0 0 24 24" width="16" height="16">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" fill="none" stroke="currentColor" stroke-width="2"/>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96" fill="none" stroke="currentColor" stroke-width="2"/>
+              <line x1="12" y1="22.08" x2="12" y2="12" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span>AI Memory</span>
+          </div>
+          <div class="memory-stats">
+            <div class="memory-stat">
+              <span class="mem-label">Short-term</span>
+              <span class="mem-value">256 tokens</span>
+            </div>
+            <div class="memory-stat">
+              <span class="mem-label">Long-term</span>
+              <span class="mem-value">1.2 GB</span>
+            </div>
+            <div class="memory-stat">
+              <span class="mem-label">Knowledge Base</span>
+              <span class="mem-value">847 entries</span>
+            </div>
+          </div>
+          <div class="memory-entries">
+            <div class="memory-entry">
+              <span class="mem-entry-name">User Preferences</span>
+              <span class="mem-entry-detail">Dark mode, voice ON</span>
+            </div>
+            <div class="memory-entry">
+              <span class="mem-entry-name">Frequent Commands</span>
+              <span class="mem-entry-detail">system status, open chrome</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Status Bar -->
+    <footer class="bottom-bar">
+      <div class="bar-left">
+        <div class="status-log" id="statusLog">
+          <span class="log-entry log-boot">SYS: Initializing J.A.R.V.I.S. core systems...</span>
+        </div>
+      </div>
+      <div class="bar-right">
+        <span class="bar-item" id="taskStatus">AI Core synchronized.</span>
+        <span class="bar-item separator">|</span>
+        <span class="bar-item" id="barUptime">0h 0m</span>
+        <span class="bar-item separator">|</span>
+        <span class="bar-item" id="barNeuralState">Neural network online</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.min.js"></script>
+  <script src="js/ai-core.js"></script>
+  <script src="js/clock.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/system.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
