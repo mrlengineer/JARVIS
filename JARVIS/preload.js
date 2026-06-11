@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('jarvis', {
+contextBridge.exposeInMainWorld('viernes', {
   minimize: () => ipcRenderer.invoke('minimize-window'),
   maximize: () => ipcRenderer.invoke('maximize-window'),
   close: () => ipcRenderer.invoke('close-window'),
@@ -25,5 +25,13 @@ contextBridge.exposeInMainWorld('jarvis', {
 
   onPythonMessage: (callback) => {
     ipcRenderer.on('python-message', (event, data) => callback(data));
+  },
+
+  // Voice Transcriber (browser mic → Python Whisper)
+  startVoiceListener: () => ipcRenderer.invoke('start-voice-listener'),
+  sendVoiceAudio: (opts) => ipcRenderer.invoke('send-voice-audio', opts),
+  stopVoiceListener: () => ipcRenderer.invoke('stop-voice-listener'),
+  onVoiceEvent: (callback) => {
+    ipcRenderer.on('voice-event', (event, data) => callback(data));
   },
 });

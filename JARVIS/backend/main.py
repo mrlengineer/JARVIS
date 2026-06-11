@@ -15,13 +15,13 @@ except ImportError:
     VOICE_AVAILABLE = False
 
 
-class JarvisBackend:
+class ViernesBackend:
     def __init__(self):
         self.ai = AIEngine()
         self.monitor = SystemMonitor()
         self.voice = VoiceEngine() if VOICE_AVAILABLE else None
         self.running = True
-        self._log("J.A.R.V.I.S. backend initialized")
+        self._log("V.I.E.R.N.E.S. backend initialized")
 
     def _log(self, message: str):
         self._send({"type": "log", "content": f"PY: {message}"})
@@ -111,7 +111,7 @@ class JarvisBackend:
 
 
 if __name__ == "__main__":
-    backend = JarvisBackend()
+    backend = ViernesBackend()
     try:
         backend.run()
     except KeyboardInterrupt:

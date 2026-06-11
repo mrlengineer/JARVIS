@@ -1,4 +1,4 @@
-class JarvisChat {
+class ViernesChat {
   constructor() {
     this.input = document.getElementById('chatInput');
     this.sendBtn = document.getElementById('sendBtn');
@@ -45,7 +45,7 @@ class JarvisChat {
 
     this.showTyping();
 
-    if (window.jarvis && window.jarvis.opencodeRun) {
+    if (window.viernes && window.viernes.opencodeRun) {
       await this.callOpenCode(text);
     } else {
       this.fallbackResponse(text);
@@ -58,7 +58,7 @@ class JarvisChat {
     this.addLogEntry('OC: Querying OpenCode AI engine...');
 
     try {
-      const result = await window.jarvis.opencodeRun({
+      const result = await window.viernes.opencodeRun({
         message: text,
         isFirst: this.isFirstMessage,
         history: this.messages.slice(-10),
@@ -76,7 +76,7 @@ class JarvisChat {
 
         if (aiCore) aiCore.setActivity(0.5);
 
-        if (this.onResponseCallback) this.onResponseCallback();
+        if (this.onResponseCallback) this.onResponseCallback(response);
       } else {
         const errorMsg = result.error || 'No response from AI engine';
         this.addLogEntry(`OC Error: ${errorMsg}`);
@@ -99,7 +99,7 @@ class JarvisChat {
     } else if (lower.includes('status') || lower.includes('system')) {
       response = 'All systems operational. Neural core synchronized.';
     } else if (lower.includes('who are you')) {
-      response = 'I am J.A.R.V.I.S. — Joint Autonomous Reasoning & Virtual Intelligence System.';
+      response = 'I am V.I.E.R.N.E.S. — Virtual Intelligent Execution, Reasoning, Networking & Enhancement System.';
     } else if (lower.includes('time') || lower.includes('date')) {
       const now = new Date();
       response = `The current time is ${now.toLocaleTimeString()} on ${now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`;
@@ -111,7 +111,7 @@ class JarvisChat {
     this.addLogEntry('AI: Local fallback response');
     this.updateActivity(`Processed: ${text.substring(0, 30)}...`);
     if (aiCore) aiCore.setActivity(0.5);
-    if (this.onResponseCallback) this.onResponseCallback();
+    if (this.onResponseCallback) this.onResponseCallback(response);
   }
 
   addMessage(text, sender) {
@@ -127,7 +127,7 @@ class JarvisChat {
           : '<svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="14" fill="none" stroke="#00ff88" stroke-width="1.5" opacity="0.5"/><circle cx="16" cy="10" r="5" fill="#00ff88" opacity="0.4"/><path d="M6 28 Q6 16 16 16 Q26 16 26 28" fill="#00ff88" opacity="0.2"/></svg>'}
       </div>
       <div class="message-content">
-        <div class="message-sender">${sender === 'ai' ? 'J.A.R.V.I.S.' : 'You'}</div>
+        <div class="message-sender">${sender === 'ai' ? 'V.I.E.R.N.E.S.' : 'You'}</div>
         <div class="message-text">${this.escapeHtml(text)}</div>
         <div class="message-time">${timeStr}</div>
       </div>
@@ -147,7 +147,7 @@ class JarvisChat {
         <svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="14" fill="none" stroke="#00d4ff" stroke-width="1.5" opacity="0.5"/><circle cx="16" cy="16" r="5" fill="#00d4ff" opacity="0.3"/></svg>
       </div>
       <div class="message-content">
-        <div class="message-sender">J.A.R.V.I.S.</div>
+        <div class="message-sender">V.I.E.R.N.E.S.</div>
         <div class="message-text typing-dots"><span>.</span><span>.</span><span>.</span></div>
       </div>
     `;
@@ -185,8 +185,8 @@ class JarvisChat {
     this.messagesEl.innerHTML = '';
     this.messages = [];
     this.isFirstMessage = true;
-    if (window.jarvis && window.jarvis.opencodeReset) {
-      window.jarvis.opencodeReset();
+    if (window.viernes && window.viernes.opencodeReset) {
+      window.viernes.opencodeReset();
     }
     this.addMessage('Good evening, sir. All systems are operational. How may I assist you today?', 'ai');
     this.addLogEntry('SYS: New conversation started');
@@ -200,5 +200,5 @@ class JarvisChat {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  window.jarvisChat = new JarvisChat();
+  window.viernesChat = new ViernesChat();
 });

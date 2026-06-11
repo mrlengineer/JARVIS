@@ -1,7 +1,7 @@
-class JarvisMain {
+class ViernesMain {
   constructor() {
     this.bootMessages = [
-      'SYS: Initializing J.A.R.V.I.S. core systems...',
+      'SYS: Initializing V.I.E.R.N.E.S. core systems...',
       'SYS: Loading neural network protocols...',
       'SYS: Calibrating quantum processing units...',
       'SYS: Establishing secure communication channels...',
@@ -17,7 +17,7 @@ class JarvisMain {
   init() {
     this.bootSequence();
 
-    window.jarvis.onPythonMessage((data) => {
+    window.viernes.onPythonMessage((data) => {
       this.handlePythonMessage(data);
     });
   }
@@ -53,8 +53,8 @@ class JarvisMain {
 
   handlePythonMessage(data) {
     if (data.type === 'response') {
-      if (window.jarvisChat) {
-        window.jarvisChat.addMessage(data.content, 'ai');
+      if (window.viernesChat) {
+        window.viernesChat.addMessage(data.content, 'ai');
       }
     } else if (data.type === 'log') {
       const logEl = document.getElementById('statusLog');
@@ -71,5 +71,5 @@ class JarvisMain {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  window.jarvisMain = new JarvisMain();
+  window.viernesMain = new ViernesMain();
 });

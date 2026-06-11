@@ -116,7 +116,7 @@ class SystemMonitor:
             },
             "processes": [
                 {"name": "System", "cpu": round(random.uniform(1, 5), 1), "memory": 0.5},
-                {"name": "J.A.R.V.I.S.", "cpu": round(random.uniform(3, 8), 1), "memory": 2.1},
+                {"name": "V.I.E.R.N.E.S.", "cpu": round(random.uniform(3, 8), 1), "memory": 2.1},
                 {"name": "chrome.exe", "cpu": round(random.uniform(5, 15), 1), "memory": 4.3},
                 {"name": "code.exe", "cpu": round(random.uniform(2, 6), 1), "memory": 3.8},
                 {"name": "explorer.exe", "cpu": round(random.uniform(1, 3), 1), "memory": 1.2},

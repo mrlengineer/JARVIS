@@ -1,4 +1,4 @@
-class JarvisVoice {
+class ViernesVoice {
   constructor() {
     this.micBtn = document.getElementById('micBtn');
     this.voiceStatus = document.getElementById('voiceStatus');
@@ -8,210 +8,284 @@ class JarvisVoice {
     this.ttsEnabled = true;
     this.selectedVoice = 'en-US-GuyNeural';
 
-    this.wakeWord = 'jarvis';
     this.wakeState = 'idle';
-    this.speechSupported = false;
 
-    this.wakeRecognition = null;
-    this.commandRecognition = null;
-    this.recognitionActive = false;
-    this.restartTimer = null;
+    this.micStream = null;
+    this.audioContext = null;
+    this.processor = null;
+    this.pcmBuffer = [];
+    this.overlapBuffer = [];
+    this.captureInterval = null;
 
     this.init();
     this.loadVoices();
+    this.setupEventBridge();
   }
 
   init() {
-    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-      this.speechSupported = true;
-    }
-
     this.micBtn.addEventListener('click', () => this.toggleWakeMode());
     this.initWaveform();
 
-    if (window.jarvisChat) {
-      window.jarvisChat.onResponseCallback = () => this.onAIResponseDone();
+    if (window.viernesChat) {
+      window.viernesChat.onResponseCallback = (text) => this.onAIResponseDone(text);
     }
 
-    this.setupWakeRecognition();
-    this.startWakeMode();
+    const savedVoice = localStorage.getItem('viernes_voice');
+    if (savedVoice) this.selectedVoice = savedVoice;
+
+    document.addEventListener('viernes-setup-complete', () => {
+      this.startWakeMode();
+    });
   }
 
-  setupWakeRecognition() {
-    if (!this.speechSupported) return;
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    this.wakeRecognition = new SR();
-    this.wakeRecognition.continuous = true;
-    this.wakeRecognition.interimResults = true;
-    this.wakeRecognition.lang = 'en-US';
-
-    this.wakeRecognition.onresult = (event) => {
-      let fullText = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        fullText += event.results[i][0].transcript;
-      }
-      if (fullText) this.checkWakeWord(fullText.toLowerCase(), event);
-    };
-
-    this.wakeRecognition.onend = () => {
-      if (this.wakeState === 'wake_listening' || this.wakeState === 'idle') {
-        this.restartTimer = setTimeout(() => this.startWakeRecognition(), 300);
-      }
-    };
-
-    this.wakeRecognition.onerror = () => {
-      if (this.wakeState === 'wake_listening') {
-        this.restartTimer = setTimeout(() => this.startWakeRecognition(), 500);
-      }
-    };
-  }
-
-  startWakeMode() {
-    if (!this.speechSupported) return;
-    this.wakeState = 'wake_listening';
-    this.micBtn.classList.add('listening');
-    this.voiceStatus.textContent = 'Say "Jarvis"...';
-    this.startWaveform();
-    this.startWakeRecognition();
-  }
-
-  startWakeRecognition() {
-    if (!this.wakeRecognition || this.wakeState === 'processing') return;
-    try {
-      this.wakeRecognition.start();
-    } catch (e) {}
-  }
-
-  stopWakeRecognition() {
-    if (this.restartTimer) {
-      clearTimeout(this.restartTimer);
-      this.restartTimer = null;
-    }
-    if (this.wakeRecognition) {
-      try { this.wakeRecognition.stop(); } catch (e) {}
-    }
-  }
-
-  checkWakeWord(text, event) {
-    if (this.wakeState !== 'wake_listening') return;
-
-    if (text.includes(this.wakeWord)) {
-      this.wakeState = 'wake_detected';
-      this.stopWakeRecognition();
-      this.voiceStatus.textContent = 'Wake word detected!';
-      this.addToHistory('[Wake] Jarvis');
-
-      this.speakViaEdge('Yes sir?').then(() => {
-        this.wakeState = 'command_listening';
-        this.voiceStatus.textContent = 'Listening for command...';
-        this.startCommandRecognition();
+  setupEventBridge() {
+    if (window.viernes && window.viernes.onVoiceEvent) {
+      window.viernes.onVoiceEvent((msg) => {
+        switch (msg.type) {
+          case 'ready':
+            this.voiceStatus.textContent = 'Di "Viernes"...';
+            break;
+          case 'heard':
+            if (window.viernesChat) {
+              window.viernesChat.addLogEntry('VOICE heard: "' + msg.text + '"');
+            }
+            break;
+          case 'wake':
+            this.onWakeDetected();
+            break;
+          case 'command':
+            this.onCommandReceived(msg.text);
+            break;
+          case 'silence':
+            break;
+          case 'error':
+            if (window.viernesChat) {
+              window.viernesChat.addLogEntry('VOICE Error: ' + msg.text);
+            }
+            break;
+          case 'stopped':
+            this.voiceStatus.textContent = 'Voz desactivada';
+            break;
+        }
       });
     }
   }
 
-  startCommandRecognition() {
-    if (!this.speechSupported) return;
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    this.commandRecognition = new SR();
-    this.commandRecognition.continuous = false;
-    this.commandRecognition.interimResults = true;
-    this.commandRecognition.lang = 'en-US';
-
-    this.commandRecognition.onresult = (event) => {
-      let finalText = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        if (event.results[i].isFinal) {
-          finalText += event.results[i][0].transcript;
-        }
-      }
-      if (finalText) {
-        this.handleCommand(finalText);
-      }
-    };
-
-    this.commandRecognition.onend = () => {
-      if (this.wakeState === 'command_listening') {
-        this.wakeState = 'wake_listening';
-        this.voiceStatus.textContent = 'Say "Jarvis"...';
-        this.startWakeRecognition();
-      }
-    };
-
-    this.commandRecognition.onerror = () => {
-      this.wakeState = 'wake_listening';
-      this.voiceStatus.textContent = 'Say "Jarvis"...';
-      this.startWakeRecognition();
-    };
-
+  async startCapture() {
     try {
-      this.commandRecognition.start();
+      this.micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          sampleRate: { ideal: 16000 },
+          channelCount: { ideal: 1 },
+          echoCancellation: false,
+          noiseSuppression: false,
+        },
+      });
+
+      this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      if (this.audioContext.state === 'suspended') {
+        await this.audioContext.resume();
+      }
+      this.audioSampleRate = this.audioContext.sampleRate;
+      const source = this.audioContext.createMediaStreamSource(this.micStream);
+      const processor = this.audioContext.createScriptProcessor(4096, 1, 1);
+      this.pcmBuffer = [];
+      this.overlapBuffer = [];
+
+      processor.onaudioprocess = (event) => {
+        const input = event.inputBuffer.getChannelData(0);
+        for (let i = 0; i < input.length; i++) {
+          this.pcmBuffer.push(Math.max(-32768, Math.min(32767, Math.floor(input[i] * 32768))));
+        }
+      };
+
+      source.connect(processor);
+      processor.connect(this.audioContext.destination);
+      this.processor = processor;
+
+      this.captureInterval = setInterval(() => {
+        if (this.wakeState === 'idle') return;
+        if (this.pcmBuffer.length === 0) return;
+        const newSamples = this.pcmBuffer.splice(0);
+        const overlapLen = Math.min(this.overlapBuffer.length, this.audioSampleRate);
+        const samples = this.overlapBuffer.slice(-overlapLen).concat(newSamples);
+        this.overlapBuffer = newSamples;
+        this.sendPCMForTranscription(samples, this.audioSampleRate);
+      }, 3000);
+
+      this.voiceStatus.textContent = 'Di "Viernes"...';
     } catch (e) {
-      this.wakeState = 'wake_listening';
-      this.startWakeRecognition();
+      if (window.viernesChat) {
+        window.viernesChat.addLogEntry('VOICE: Mic error - ' + e.message);
+      }
+      this.voiceStatus.textContent = 'Error de micrófono';
+      this.stopWakeMode();
     }
   }
 
-  handleCommand(text) {
-    this.wakeState = 'processing';
-    this.addToHistory(text);
-    this.voiceStatus.textContent = `Command: "${text.substring(0, 25)}..."`;
-
-    this.commandRecognition = null;
-
-    if (window.jarvisChat) {
-      window.jarvisChat.input.value = text;
-      window.jarvisChat.sendMessage();
+  sendPCMForTranscription(samples, sampleRate) {
+    try {
+      const wav = this.encodeWAV(samples, sampleRate);
+      const b64 = this.arrayBufferToBase64(wav);
+      if (window.viernes && window.viernes.sendVoiceAudio) {
+        window.viernes.sendVoiceAudio({ audio: b64, mime: 'audio/wav' });
+      }
+    } catch (e) {
+      if (window.viernesChat) {
+        window.viernesChat.addLogEntry('VOICE: PCM error - ' + e.message);
+      }
     }
   }
 
-  onAIResponseDone() {
-    if (this.wakeState === 'processing') {
+  encodeWAV(samples, sampleRate) {
+    const buffer = new ArrayBuffer(44 + samples.length * 2);
+    const view = new DataView(buffer);
+    const w = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+    w(0, 'RIFF');
+    view.setUint32(4, 36 + samples.length * 2, true);
+    w(8, 'WAVE');
+    w(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    w(36, 'data');
+    view.setUint32(40, samples.length * 2, true);
+    for (let i = 0; i < samples.length; i++) {
+      view.setInt16(44 + i * 2, samples[i], true);
+    }
+    return buffer;
+  }
+
+  arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const CHUNK = 4096;
+    const chunks = [];
+    for (let i = 0; i < bytes.length; i += CHUNK) {
+      chunks.push(String.fromCharCode(...bytes.slice(i, Math.min(i + CHUNK, bytes.length))));
+    }
+    return btoa(chunks.join(''));
+  }
+
+  stopCapture() {
+    if (this.captureInterval) {
+      clearInterval(this.captureInterval);
+      this.captureInterval = null;
+    }
+    if (this.processor) {
+      try { this.processor.disconnect(); } catch (e) {}
+      this.processor = null;
+    }
+    if (this.audioContext) {
+      try { this.audioContext.close(); } catch (e) {}
+      this.audioContext = null;
+    }
+    if (this.micStream) {
+      this.micStream.getTracks().forEach((t) => t.stop());
+      this.micStream = null;
+    }
+    this.pcmBuffer = [];
+    this.overlapBuffer = [];
+  }
+
+  startWakeMode() {
+    if (this.wakeState !== 'idle') return;
+    if (window.viernesChat) {
+      window.viernesChat.addLogEntry('VOICE: startWakeMode() called');
+    }
+    try {
+      const overlay = document.getElementById('setupOverlay');
+      if (!overlay || !overlay.classList.contains('hidden')) {
+        if (window.viernesChat) {
+          window.viernesChat.addLogEntry('VOICE: blocked - overlay not hidden');
+        }
+        return;
+      }
       this.wakeState = 'wake_listening';
-      this.voiceStatus.textContent = 'Say "Jarvis"...';
-      setTimeout(() => this.startWakeRecognition(), 500);
+      this.micBtn.classList.add('listening');
+      this.voiceStatus.textContent = 'Iniciando...';
+      this.startWaveform();
+
+      if (window.viernes && window.viernes.startVoiceListener) {
+        window.viernes.startVoiceListener().catch(() => {});
+      }
+      this.startCapture();
+    } catch (e) {
+      if (window.viernesChat) {
+        window.viernesChat.addLogEntry('VOICE: startWakeMode error - ' + e.message);
+      }
+      this.wakeState = 'idle';
+    }
+  }
+
+  stopWakeMode() {
+    this.wakeState = 'idle';
+    this.micBtn.classList.remove('listening');
+    this.voiceStatus.textContent = 'Voz desactivada';
+    this.stopWaveform();
+    this.stopCapture();
+
+    if (window.viernes && window.viernes.stopVoiceListener) {
+      window.viernes.stopVoiceListener();
     }
   }
 
   toggleWakeMode() {
     if (this.wakeState === 'idle') {
       this.startWakeMode();
-      this.micBtn.title = 'Wake word active';
+      this.micBtn.title = 'Escuchando activa';
     } else {
-      this.wakeState = 'idle';
-      this.stopWakeRecognition();
-      if (this.commandRecognition) {
-        try { this.commandRecognition.stop(); } catch (e) {}
-        this.commandRecognition = null;
-      }
-      this.micBtn.classList.remove('listening');
-      this.voiceStatus.textContent = 'Voice off';
-      this.stopWaveform();
-      this.micBtn.title = 'Click to activate wake word';
+      this.stopWakeMode();
+      this.micBtn.title = 'Activar escucha por voz';
+    }
+  }
+
+  onWakeDetected() {
+    if (this.wakeState !== 'wake_listening') return;
+    this.wakeState = 'wake_detected';
+    this.voiceStatus.textContent = 'Viernes!';
+    this.addToHistory('[Wake] Viernes');
+    this.voiceStatus.textContent = 'Escuchando...';
+    this.speakViaEdge('¿Dime, señor?');
+  }
+
+  onCommandReceived(text) {
+    if (this.wakeState === 'idle') return;
+    this.wakeState = 'processing';
+    this.voiceStatus.textContent = 'Comando recibido';
+    this.addToHistory(text);
+
+    if (window.viernesChat) {
+      window.viernesChat.input.value = text;
+      window.viernesChat.addLogEntry('VOICE: "' + text + '"');
+      window.viernesChat.sendMessage();
+    }
+  }
+
+  onAIResponseDone(text) {
+    if (this.wakeState !== 'processing') return;
+    this.wakeState = 'wake_listening';
+    this.voiceStatus.textContent = 'Di "Viernes"...';
+    if (text && this.ttsEnabled) {
+      const short = text.length > 300 ? text.substring(0, text.lastIndexOf('.', 300) + 1) : text;
+      this.speakViaEdge(short);
     }
   }
 
   speakViaEdge(text) {
     return new Promise((resolve) => {
-      if (!this.ttsEnabled || !text || !window.jarvis || !window.jarvis.speakText) {
+      if (!this.ttsEnabled || !text) { resolve(false); return; }
+      if (window.viernes && window.viernes.speakText) {
+        window.viernes.speakText({ text, voice: this.selectedVoice })
+          .then((r) => resolve(r && r.success))
+          .catch(() => resolve(false));
+      } else {
         resolve(false);
-        return;
       }
-      this.voiceStatus.textContent = 'Speaking...';
-      window.jarvis.speakText({ text, voice: this.selectedVoice })
-        .then((result) => {
-          this.voiceStatus.textContent = result.success
-            ? (this.wakeState === 'wake_listening' ? 'Say "Jarvis"...' : 'Ready')
-            : 'TTS error';
-          resolve(result.success);
-        })
-        .catch(() => {
-          resolve(false);
-        });
     });
-  }
-
-  speak(text) {
-    this.speakViaEdge(text);
   }
 
   addToHistory(transcript) {
@@ -229,9 +303,9 @@ class JarvisVoice {
   }
 
   async loadVoices() {
-    if (window.jarvis && window.jarvis.getVoices) {
+    if (window.viernes && window.viernes.getVoices) {
       try {
-        const result = await window.jarvis.getVoices();
+        const result = await window.viernes.getVoices();
         if (result.success) this.availableVoices = result.voices;
       } catch (e) {}
     }
@@ -243,28 +317,25 @@ class JarvisVoice {
   }
 
   drawIdleWaveform() {
-    const canvas = this.waveformCanvas;
+    const c = this.waveformCanvas;
     const ctx = this.waveformCtx;
-    const w = canvas.width;
-    const h = canvas.height;
+    const w = c.width, h = c.height;
     ctx.clearRect(0, 0, w, h);
     ctx.strokeStyle = 'rgba(0, 212, 255, 0.15)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     for (let x = 0; x < w; x++) {
       const y = h / 2 + Math.sin(x * 0.05) * 3;
-      if (x === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
     ctx.stroke();
   }
 
   startWaveform() {
     if (this.animationId) return;
-    const canvas = this.waveformCanvas;
+    const c = this.waveformCanvas;
     const ctx = this.waveformCtx;
-    const w = canvas.width;
-    const h = canvas.height;
+    const w = c.width, h = c.height;
     let phase = 0;
 
     const draw = () => {
@@ -282,8 +353,7 @@ class JarvisVoice {
       ctx.beginPath();
       for (let x = 0; x < w; x++) {
         const y = h / 2 + Math.sin(x * 0.08 + phase) * (5 + Math.random() * 8);
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
       }
       ctx.stroke();
       phase += 0.1;
@@ -302,5 +372,5 @@ class JarvisVoice {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  window.jarvisVoice = new JarvisVoice();
+  window.viernesVoice = new ViernesVoice();
 });

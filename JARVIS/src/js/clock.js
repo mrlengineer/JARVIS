@@ -1,4 +1,4 @@
-class JarvisClock {
+class ViernesClock {
   constructor() {
     this.clockEl = document.getElementById('digitalClock');
     this.dateEl = document.getElementById('currentDate');
@@ -36,5 +36,5 @@ class JarvisClock {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  window.jarvisClock = new JarvisClock();
+  window.viernesClock = new ViernesClock();
 });

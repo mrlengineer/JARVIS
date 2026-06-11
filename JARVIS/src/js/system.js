@@ -1,4 +1,4 @@
-class JarvisSystem {
+class ViernesSystem {
   constructor() {
     this.initialized = false;
     this.systemInfo = null;
@@ -8,8 +8,8 @@ class JarvisSystem {
 
   async init() {
     try {
-      if (window.jarvis && window.jarvis.getSystemInfo) {
-        this.systemInfo = await window.jarvis.getSystemInfo();
+      if (window.viernes && window.viernes.getSystemInfo) {
+        this.systemInfo = await window.viernes.getSystemInfo();
         this.initialized = true;
       }
     } catch (e) {
@@ -125,7 +125,7 @@ class JarvisSystem {
   updateProcessList() {
     const processNames = [
       { name: 'System', cpu: 2 + Math.random() * 3 },
-      { name: 'J.A.R.V.I.S.', cpu: 4 + Math.random() * 5 },
+      { name: 'V.I.E.R.N.E.S.', cpu: 4 + Math.random() * 5 },
       { name: 'chrome.exe', cpu: 8 + Math.random() * 12 },
       { name: 'code.exe', cpu: 3 + Math.random() * 4 },
       { name: 'explorer.exe', cpu: 1 + Math.random() * 2 },
@@ -148,7 +148,7 @@ class JarvisSystem {
   }
 
   async launchApp(appName) {
-    if (window.jarvisChat) {
+    if (window.viernesChat) {
       const commands = {
         chrome: 'start chrome',
         code: 'code',
@@ -159,10 +159,10 @@ class JarvisSystem {
       };
 
       const cmd = commands[appName] || appName;
-      window.jarvisChat.addLogEntry(`SYS: Launching ${appName}...`);
+      window.viernesChat.addLogEntry(`SYS: Launching ${appName}...`);
 
-      if (window.jarvis && window.jarvis.executeCommand) {
-        await window.jarvis.executeCommand(cmd);
+      if (window.viernes && window.viernes.executeCommand) {
+        await window.viernes.executeCommand(cmd);
       }
     }
   }
@@ -197,14 +197,14 @@ class JarvisSystem {
   }
 
   async loadInitialData() {
-    if (!window.jarvis || !window.jarvis.getFiles) return;
+    if (!window.viernes || !window.viernes.getFiles) return;
 
     try {
       const homeDir = this.systemInfo
         ? `C:\\Users\\${this.systemInfo.hostname}`
         : process.env.USERPROFILE || 'C:\\Users\\Public';
 
-      const result = await window.jarvis.getFiles('C:\\Users');
+      const result = await window.viernes.getFiles('C:\\Users');
       if (result.success && result.files) {
         this.updateFileList(result.files);
       }
@@ -233,5 +233,5 @@ class JarvisSystem {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  window.jarvisSystem = new JarvisSystem();
+  window.viernesSystem = new ViernesSystem();
 });

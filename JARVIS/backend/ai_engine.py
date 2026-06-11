@@ -8,7 +8,7 @@ class AIEngine:
     def __init__(self):
         self.context = []
         self.knowledge_base = {
-            "system": "J.A.R.V.I.S. Joint Autonomous Reasoning & Virtual Intelligence System v1.0.0",
+            "system": "V.I.E.R.N.E.S. Virtual Intelligent Execution, Reasoning, Networking & Enhancement System v1.0.0",
             "capabilities": [
                 "Natural language conversation",
                 "Voice recognition and synthesis",
@@ -51,7 +51,7 @@ class AIEngine:
 
         if re.search(r"\b(who are you|what are you|identify)\b", text_lower):
             return (
-                "I am J.A.R.V.I.S. — Joint Autonomous Reasoning & Virtual Intelligence System. "
+                "I am V.I.E.R.N.E.S. — Virtual Intelligent Execution, Reasoning, Networking & Enhancement System. "
                 "I serve as your AI-powered command center, integrating system control, "
                 "automation, and intelligent assistance into a unified platform."
             )

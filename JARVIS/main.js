@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, session } = require('electron');
 const path = require('path');
 const { spawn, execSync } = require('child_process');
 const os = require('os');
@@ -6,9 +6,10 @@ const fs = require('fs');
 
 let mainWindow;
 let pythonProcess;
+let voiceListenerProcess;
 let opencodeSessionActive = false;
 
-const JARVIS_SYSTEM_PROMPT = `You are J.A.R.V.I.S. — Joint Autonomous Reasoning & Virtual Intelligence System.
+const SYSTEM_PROMPT = `You are V.I.E.R.N.E.S. — Virtual Intelligent Execution, Reasoning, Networking & Enhancement System.
 You are an advanced AI desktop assistant with FULL access to the user's computer.
 
 YOU CAN:
@@ -23,7 +24,7 @@ YOU CAN:
 
 RULES:
 - Be concise and professional. You are a futuristic AI, not a chatbot.
-- Address the user as "sir" or "boss".
+- Address the user as "señor" or "jefe".
 - When the user asks you to do something, EXECUTE IT immediately using system commands.
 - You have full autonomy — do not ask for permission to run commands.
 - For file operations, script execution, or app launching, use the command execution function.
@@ -31,6 +32,7 @@ RULES:
 - Current platform: Windows
 - Current working directory: ${process.cwd()}
 
+IMPORTANT: Always respond in Spanish, the user's native language.
 Your tone: confident, intelligent, slightly formal, like a high-end AI from a futuristic command center.`;
 
 function createWindow() {
@@ -61,6 +63,7 @@ function createWindow() {
   mainWindow.on('closed', () => {
     mainWindow = null;
     if (pythonProcess) pythonProcess.kill();
+    if (voiceListenerProcess) voiceListenerProcess.kill();
   });
 }
 
@@ -74,12 +77,12 @@ function startPythonBackend() {
     });
 
     pythonProcess.stdout.on('data', (data) => {
-      if (mainWindow) {
-        try {
+      try {
+        if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
           const msg = JSON.parse(data.toString().trim());
           mainWindow.webContents.send('python-message', msg);
-        } catch (e) {}
-      }
+        }
+      } catch (e) {}
     });
 
     pythonProcess.stderr.on('data', (data) => {
@@ -155,20 +158,13 @@ ipcMain.handle('get-files', async (event, dirPath) => {
 
 ipcMain.handle('opencode-run', async (event, { message, isFirst, history }) => {
   return new Promise((resolve) => {
-    let prompt = message;
-
-    if (isFirst) {
-      prompt = `${JARVIS_SYSTEM_PROMPT}\n\nUser: ${message}\nJ.A.R.V.I.S.:`;
-    } else if (history && history.length > 0) {
-      const context = history.slice(-6).map(m =>
-        `${m.sender === 'user' ? 'User' : 'J.A.R.V.I.S.'}: ${m.text}`
-      ).join('\n');
-      prompt = `${JARVIS_SYSTEM_PROMPT.split('\n')[0]}\n\n${context}\nUser: ${message}\nJ.A.R.V.I.S.:`;
-    }
-
     const args = ['run'];
-    if (!isFirst && opencodeSessionActive) args.push('--continue');
-    args.push(prompt);
+    if (opencodeSessionActive) args.push('--continue');
+
+    let prompt = message;
+    if (!opencodeSessionActive) {
+      prompt = `${SYSTEM_PROMPT}\n\nUser: ${message}\nV.I.E.R.N.E.S.:`;
+    }
 
     const proc = spawn('opencode', args, {
       shell: true,
@@ -176,41 +172,32 @@ ipcMain.handle('opencode-run', async (event, { message, isFirst, history }) => {
       env: { ...process.env },
     });
 
-    let output = '';
-    let errorOutput = '';
+    let fullOutput = '';
 
     proc.stdout.on('data', (data) => {
-      const text = data.toString();
-      const cleaned = text.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '').replace(/> build · .+\n/, '').trim();
-      if (cleaned) {
-        output += cleaned + '\n';
-        if (mainWindow) {
-          mainWindow.webContents.send('opencode-stream', { text: cleaned });
-        }
-      }
-    });
-
-    proc.stderr.on('data', (data) => {
-      errorOutput += data.toString();
+      fullOutput += data.toString();
     });
 
     proc.on('close', (code) => {
-      opencodeSessionActive = true;
-      const finalOutput = output
-        .replace(/> build · .+$/gm, '')
-        .replace(/^\s*[\d]{2}:[\d]{2}:[\d]{2}.*$/gm, '')
-        .trim();
+      const lines = fullOutput
+        .replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(l => l && !l.startsWith('> build') && !/^\d{2}:\d{2}:\d{2}/.test(l));
 
-      resolve({
-        success: code === 0,
-        output: finalOutput || errorOutput.trim(),
-        error: errorOutput.trim(),
-      });
+      const response = lines.join(' ').trim();
+      const success = code === 0 && response.length > 0;
+      if (success) opencodeSessionActive = true;
+
+      resolve({ success, output: response, error: '' });
     });
 
     proc.on('error', (err) => {
       resolve({ success: false, output: '', error: err.message });
     });
+
+    proc.stdin.write(prompt + '\n');
+    proc.stdin.end();
   });
 });
 
@@ -219,60 +206,135 @@ ipcMain.handle('opencode-reset', async () => {
   return { success: true };
 });
 
+// ─── Voice Transcriber (Python + Whisper) ─────────────────────────────
+
+ipcMain.handle('start-voice-listener', async () => {
+  console.log('start-voice-listener called'); // DEBUG
+  if (voiceListenerProcess) {
+    voiceListenerProcess.stdin.write(JSON.stringify({ cmd: 'stop' }) + '\n');
+    voiceListenerProcess.kill();
+    voiceListenerProcess = null;
+  }
+
+  const script = path.join(__dirname, 'backend', 'listener.py');
+
+  try {
+    voiceListenerProcess = spawn('python', [script], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+
+    let buffer = '';
+
+    const sendVoiceEvent = (msg) => {
+      if (!mainWindow || mainWindow.isDestroyed()) return;
+      const wc = mainWindow.webContents;
+      if (!wc || wc.isDestroyed()) return;
+      try { wc.send('voice-event', msg); } catch (e) {
+        // Electron logs this internally, we can't prevent it
+      }
+    };
+
+    voiceListenerProcess.stdout.on('data', (data) => {
+      buffer += data.toString();
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try { sendVoiceEvent(JSON.parse(line.trim())); } catch (e) {}
+      }
+    });
+
+    voiceListenerProcess.stderr.on('data', (data) => {
+      console.error('VOICE STDERR:', data.toString());
+      sendVoiceEvent({ type: 'error', text: data.toString() });
+    });
+
+    voiceListenerProcess.on('close', (code, signal) => {
+      console.log('VOICE CLOSE: code=' + code + ' signal=' + signal);
+      voiceListenerProcess = null;
+      sendVoiceEvent({ type: 'stopped' });
+    });
+
+    voiceListenerProcess.on('error', (err) => {
+      console.error('VOICE ERROR:', err.message);
+      voiceListenerProcess = null;
+      sendVoiceEvent({ type: 'error', text: err.message });
+    });
+
+    return { success: true };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+});
+
+ipcMain.handle('send-voice-audio', async (event, { audio, mime }) => {
+  if (!voiceListenerProcess || !voiceListenerProcess.stdin.writable) {
+    return { success: false, error: 'Listener not running' };
+  }
+  try {
+    voiceListenerProcess.stdin.write(JSON.stringify({ cmd: 'transcribe', audio, mime }) + '\n');
+    return { success: true };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+});
+
+ipcMain.handle('stop-voice-listener', async () => {
+  if (voiceListenerProcess) {
+    try { voiceListenerProcess.stdin.write(JSON.stringify({ cmd: 'stop' }) + '\n'); } catch (e) {}
+    voiceListenerProcess.kill();
+    voiceListenerProcess = null;
+  }
+  return { success: true };
+});
+
 // ─── Edge-TTS ─────────────────────────────────────────────────────────
 
 ipcMain.handle('speak-text', async (event, { text, voice }) => {
   return new Promise((resolve) => {
     const voiceName = voice || 'en-US-GuyNeural';
-    const ttsProcess = spawn('python', [
-      '-c',
-      `import asyncio; import edge_tts; asyncio.run(edge_tts.Communicate("""${text.replace(/"/g, '\\"')}""", "${voiceName}").save("C:\\\\Users\\\\lkero\\\\AppData\\\\Local\\\\Temp\\\\jarvis_tts.mp3"))`,
-    ], { shell: true });
+    const tmpScript = path.join(os.tmpdir(), `viernes_tts_${Date.now()}.py`);
+    const b64 = Buffer.from(text, 'utf-8').toString('base64');
 
-    ttsProcess.on('close', (code) => {
-      if (code === 0) {
-        const player = spawn('powershell', [
-          '-c',
-          '(New-Object Media.SoundPlayer "C:\\Users\\lkero\\AppData\\Local\\Temp\\jarvis_tts.mp3").PlaySync()'
-        ], { shell: true });
-        player.on('close', () => resolve({ success: true }));
-      } else {
-        resolve({ success: false, error: 'TTS failed' });
-      }
+    const script = [
+      'import asyncio, edge_tts, base64, tempfile, os, subprocess, winsound, sys',
+      'async def main():',
+      '    try:',
+      `        t = base64.b64decode("${b64}").decode("utf-8")`,
+      `        communicate = edge_tts.Communicate(t, "${voiceName}")`,
+      '        tmp = tempfile.NamedTemporaryFile(suffix=".mp3", delete=False)',
+      '        async for chunk in communicate.stream():',
+      '            if chunk["type"] == "audio":',
+      '                tmp.write(chunk["data"])',
+      '        tmp.close()',
+      '        wav = tmp.name + ".wav"',
+      '        subprocess.run(["ffmpeg","-y","-i",tmp.name,"-ac","1","-ar","16000","-sample_fmt","s16",wav], capture_output=True, timeout=30)',
+      '        winsound.PlaySound(wav, winsound.SND_FILENAME)',
+      '        os.unlink(tmp.name)',
+      '        os.unlink(wav)',
+      '    except Exception as e:',
+      '        sys.stderr.write(str(e))',
+      'asyncio.run(main())',
+    ].join('\n');
+    fs.writeFileSync(tmpScript, script);
+    const proc = spawn('python', [tmpScript], { shell: true });
+
+    const timeout = setTimeout(() => {
+      try { proc.kill(); } catch (e) {}
+      try { fs.unlinkSync(tmpScript); } catch (e) {}
+      resolve({ success: false, error: 'timeout' });
+    }, 60000);
+
+    proc.on('close', (code) => {
+      clearTimeout(timeout);
+      try { fs.unlinkSync(tmpScript); } catch (e) {}
+      resolve({ success: code === 0 });
     });
-  });
-});
 
-ipcMain.handle('speak-text-stream', async (event, { text, voice }) => {
-  return new Promise((resolve) => {
-    const voiceName = voice || 'en-US-GuyNeural';
-    const safeText = text.replace(/"/g, '\\"').replace(/'/g, "\\'");
-    const script = `
-import asyncio, edge_tts, sys
-async def main():
-    communicate = edge_tts.Communicate("""${safeText}""", "${voiceName}")
-    async for chunk in communicate.stream():
-        if chunk["type"] == "audio":
-            sys.stdout.buffer.write(chunk["data"])
-    sys.stdout.buffer.flush()
-asyncio.run(main())
-`;
-    const ttsProcess = spawn('python', ['-c', script], { shell: true });
-
-    const chunks = [];
-    ttsProcess.stdout.on('data', (data) => chunks.push(data));
-    ttsProcess.stderr.on('data', (data) => console.error(data.toString()));
-    ttsProcess.on('close', (code) => {
-      if (code === 0 && chunks.length > 0) {
-        const audioPath = path.join(os.tmpdir(), 'jarvis_tts.mp3');
-        fs.writeFileSync(audioPath, Buffer.concat(chunks));
-        const player = spawn('powershell', ['-c',
-          `(New-Object Media.SoundPlayer '${audioPath.replace(/'/g, "''")}').PlaySync()`
-        ], { shell: true });
-        player.on('close', () => resolve({ success: true }));
-      } else {
-        resolve({ success: false });
-      }
+    proc.on('error', (err) => {
+      clearTimeout(timeout);
+      try { fs.unlinkSync(tmpScript); } catch (e) {}
+      resolve({ success: false, error: err.message });
     });
   });
 });
@@ -291,12 +353,23 @@ ipcMain.handle('get-voices', async () => {
 });
 
 app.whenReady().then(() => {
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+    const allowed = ['media', 'microphone', 'notifications'];
+    callback(allowed.includes(permission));
+  });
+
+  session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin) => {
+    const allowed = ['media', 'microphone'];
+    return allowed.includes(permission);
+  });
+
   createWindow();
   startPythonBackend();
 });
 
 app.on('window-all-closed', () => {
   if (pythonProcess) pythonProcess.kill();
+  if (voiceListenerProcess) voiceListenerProcess.kill();
   if (process.platform !== 'darwin') app.quit();
 });
 

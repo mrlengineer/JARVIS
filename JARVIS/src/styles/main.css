@@ -1090,3 +1090,212 @@ html, body {
 .top-nav .clock-section, .top-nav .system-status {
   -webkit-app-region: no-drag;
 }
+
+/* Setup Overlay */
+.setup-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(4, 6, 15, 0.95);
+  backdrop-filter: blur(20px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  animation: setupFadeIn 0.5s ease-out;
+}
+
+@keyframes setupFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.setup-panel {
+  width: 500px;
+  max-width: 90vw;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 28px 32px;
+  box-shadow: 0 0 60px rgba(0, 212, 255, 0.08), inset 0 0 60px rgba(0, 212, 255, 0.03);
+}
+
+.setup-header {
+  text-align: center;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.setup-logo {
+  margin-bottom: 10px;
+  animation: logoPulse 3s ease-in-out infinite;
+}
+
+.setup-header h1 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: 3px;
+  text-shadow: 0 0 20px var(--primary-glow);
+  margin-bottom: 6px;
+}
+
+.setup-header p {
+  font-size: 12px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+.setup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.setup-section {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 14px 16px;
+  transition: var(--transition);
+}
+
+.setup-section:hover {
+  border-color: var(--border-active);
+}
+
+.setup-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.setup-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.setup-select {
+  flex: 1;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  padding: 8px 10px;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+  transition: var(--transition);
+}
+
+.setup-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 10px var(--primary-glow);
+}
+
+.setup-select option {
+  background: #0a0f20;
+  color: var(--text-primary);
+}
+
+.setup-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0,212,255,0.08);
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  padding: 7px 14px;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: var(--transition);
+}
+
+.setup-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-dim);
+  box-shadow: 0 0 15px var(--primary-glow);
+}
+
+.setup-btn.primary {
+  background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(0,100,255,0.15));
+  border-color: var(--primary);
+  color: var(--primary);
+  font-size: 13px;
+  padding: 10px 24px;
+}
+
+.setup-btn.primary:hover {
+  background: linear-gradient(135deg, rgba(0,212,255,0.3), rgba(0,100,255,0.25));
+  box-shadow: 0 0 25px var(--primary-glow);
+}
+
+.setup-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mic-level-bar {
+  flex: 1;
+  height: 6px;
+  background: rgba(0,0,0,0.4);
+  border-radius: 3px;
+  overflow: hidden;
+  max-width: 120px;
+}
+
+.mic-level-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #00d4ff, #00ff88);
+  border-radius: 3px;
+  transition: width 0.1s ease;
+}
+
+.mic-level-db {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  min-width: 40px;
+  text-align: right;
+}
+
+.setup-status {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 4px 0;
+  line-height: 1.4;
+}
+
+.setup-status.error {
+  color: #ff4466;
+}
+
+.setup-status.success {
+  color: #00ff88;
+}
+
+.setup-footer {
+  text-align: center;
+  padding-top: 8px;
+}
+
+.setup-overlay.hidden {
+  display: none;
+}
